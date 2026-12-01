@@ -36,12 +36,19 @@ function CommuteForm({profile}){
 
  const recommend=async()=>{
   if(!origin||!destination){setToast('출발지와 도착지를 검색해서 목록에서 골라 주세요.');return}
+  let step='profile';
   try{
    const saved=sameAsProfile?profile:await saveProfile.mutateAsync({profileId:profile?.id,origin,destination,transport});
+   step='generate';
    const size=Math.min(50,Math.max(5,Math.round((minutes??30)/AVERAGE_SONG_MINUTES)));
    const playlist=await generate.mutateAsync({commuteProfileId:saved.id,name:`${origin.placeName} → ${destination.placeName} 통근 음악`,size,origin});
    setGenerated(playlist);setKept((playlist.songs??[]).map(song=>song.playlistTrackId));
-  }catch(error){setToast(error?.message||'통근 플레이리스트를 만들지 못했어요.')}
+  }catch(error){
+   // 배포 환경(CloudFront)은 서버의 404 를 index.html 로 바꿔 버려서 서버 메시지가 사라진다.
+   // 추천 생성의 404 는 "추천할 곡이 없음(PLAYLIST_GENERATE_NO_CANDIDATES)"이거나 "통근 프로필 없음"이다.
+   if(error?.status===404&&step==='generate')setToast('지금 추천할 곡을 찾지 못했어요. 잠시 후 다시 시도해 주세요.');
+   else setToast(error?.message||'통근 플레이리스트를 만들지 못했어요.');
+  }
  };
  const finish=async()=>{
   if(!keptSongs.length){setToast('추천 음악을 한 곡 이상 선택해 주세요.');return}
