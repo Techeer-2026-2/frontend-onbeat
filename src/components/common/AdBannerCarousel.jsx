@@ -7,12 +7,14 @@ const SLIDE_DELAY = 4000;
 const SWIPE_THRESHOLD = 36;
 
 // banners: 앱 자체 프로모션 배너 (로컬 이미지)
-// 서버가 나에게 맞는 광고(/banners/match)를 주면 프로모션 배너 대신 그 광고만 보여준다
+// 서버가 나에게 맞는 광고(/banners/match)를 주면 그 광고를 맨 앞에 두고 프로모션 배너와 함께 넘긴다.
+// 광고는 앱 실행당 1개만 받는다 (고도화 계획 4-8 "배너 칸 1개": 받아 올 때마다 노출 기록·예산 차감이 되므로
+// 여러 번 불러 슬라이드를 채우면 안 본 광고에도 차감된다). 여러 광고 칸은 백엔드 결정 후에 맞춘다.
 export default function AdBannerCarousel({
   banners: promoBanners = homeAdBanners,
 }) {
   const { data: adBanner } = useMatchedBanner();
-  const banners = adBanner ? [adBanner] : promoBanners;
+  const banners = adBanner ? [adBanner, ...promoBanners] : promoBanners;
   const [index, setIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const startX = useRef(null);
@@ -29,7 +31,7 @@ export default function AdBannerCarousel({
   };
   // 자동 넘김: 넘어가는 중(isTransitioning)이 끝난 뒤에 다음 타이머를 건다
   // (예전에는 넘어가는 중인 상태를 기억한 채 타이머가 실행돼서 한 번 넘긴 뒤 멈췄음)
-  // 배너가 한 장뿐이면(광고만 있을 때) 넘길 곳이 없으므로 자동 넘김을 하지 않는다
+  // 배너가 한 장뿐이면 넘길 곳이 없으므로 자동 넘김을 하지 않는다
   useEffect(() => {
     if (isTransitioning || banners.length < 2) return undefined;
     const timer = window.setTimeout(() => changeTo(index + 1), SLIDE_DELAY);
