@@ -1728,7 +1728,22 @@ img {
   transform-origin: 49% 50%;
   transition: transform 0.2s;
 }
+.kakao-map {
+  position: absolute;
+  inset: 0;
+}
+.kakao-map-tag {
+  padding: 3px 8px;
+  border: 1px solid white;
+  border-radius: 10px;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 25%);
+}
 .map-zoom {
+  z-index: 2;
   position: absolute;
   right: 7px;
   top: 7px;
