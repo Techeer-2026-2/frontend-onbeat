@@ -37,10 +37,11 @@ export default function AdBannerCarousel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- changeTo는 매번 새로 만들어지므로 제외
   }, [index, banners.length, isTransitioning]);
   useEffect(() => () => window.clearTimeout(unlockTimer.current), []);
+  // setPointerCapture 는 쓰지 않는다: 캡처하면 click 이 <a> 가 아니라 viewport 로 가서
+  // 배너를 눌러도 링크로 이동하지 않았다. 대신 viewport 밖으로 나가면 스와이프로 마무리한다.
   const begin = (event) => {
     startX.current = event.clientX;
     dragged.current = false;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
   };
   const end = (event) => {
     if (startX.current === null) return;
@@ -67,6 +68,8 @@ export default function AdBannerCarousel({
         className="ad-banner-viewport"
         onPointerDown={begin}
         onPointerUp={end}
+        onPointerLeave={end}
+        onDragStart={(event) => event.preventDefault()}
         onPointerCancel={() => {
           startX.current = null;
         }}
