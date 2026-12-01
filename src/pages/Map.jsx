@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   MapPin,
   TrainFront,
@@ -12,6 +12,7 @@ import {
 import XpPanel from "../components/common/XpPanel";
 import GlassButton from "../components/common/GlassButton";
 import RouteManager from "../components/commute/RouteManager";
+import KakaoMap from "../components/commute/KakaoMap";
 import { useOnBeat } from "../context/OnBeatContext";
 import {
   useActiveCommuteSession,
@@ -52,6 +53,11 @@ function commuteProgress(session, now) {
 export default function Map() {
   const { setModal, setToast } = useOnBeat();
   const [zoom, setZoom] = useState(1);
+  // 카카오맵 키가 없거나 SDK 로딩에 실패하면 예전 그림 지도를 보여준다
+  const [mapFailed, setMapFailed] = useState(
+    !import.meta.env.VITE_KAKAO_MAP_KEY,
+  );
+  const mapRef = useRef(null);
   const now = useNow();
   const { profile, isLoading: profileLoading } = useMainCommuteProfile();
   const sessionQuery = useActiveCommuteSession();
@@ -119,16 +125,27 @@ export default function Map() {
         className="map-main-panel"
       >
         <div className="map-canvas">
-          <div
-            className="map-image"
-            style={{ transform: `scale(${zoom})` }}
-            role="img"
-            aria-label={`${routeName} 통근 경로를 표시한 지도`}
-          ></div>
+          {mapFailed ? (
+            <div
+              className="map-image"
+              style={{ transform: `scale(${zoom})` }}
+              role="img"
+              aria-label={`${routeName} 통근 경로를 표시한 지도`}
+            ></div>
+          ) : (
+            <KakaoMap
+              ref={mapRef}
+              departure={profile?.departure}
+              arrival={profile?.arrival}
+              onError={() => setMapFailed(true)}
+            />
+          )}
           <div className="map-zoom">
             <button
               onClick={() =>
-                setZoom((z) => Math.min(1.65, +(z + 0.15).toFixed(2)))
+                mapFailed
+                  ? setZoom((z) => Math.min(1.65, +(z + 0.15).toFixed(2)))
+                  : mapRef.current?.zoomIn()
               }
               aria-label="지도 확대"
             >
@@ -136,13 +153,18 @@ export default function Map() {
             </button>
             <button
               onClick={() =>
-                setZoom((z) => Math.max(1, +(z - 0.15).toFixed(2)))
+                mapFailed
+                  ? setZoom((z) => Math.max(1, +(z - 0.15).toFixed(2)))
+                  : mapRef.current?.zoomOut()
               }
               aria-label="지도 축소"
             >
               <Minus size={23} />
             </button>
-            <button onClick={() => setZoom(1)} aria-label="지도 초기화">
+            <button
+              onClick={() => (mapFailed ? setZoom(1) : mapRef.current?.reset())}
+              aria-label="지도 초기화"
+            >
               <LocateFixed size={23} />
             </button>
           </div>
