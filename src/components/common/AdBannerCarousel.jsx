@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { homeAdBanners } from "../../data/mockBanners";
 import { useMatchedBanner } from "../../hooks/useBanner";
-import { recordBannerClick } from "../../api/banners";
+import {
+  confirmBannerImpression,
+  recordBannerClick,
+} from "../../api/banners";
+import { useAdImpression } from "../../hooks/useAdImpression";
 
 const SLIDE_DELAY = 4000;
 const SWIPE_THRESHOLD = 36;
@@ -20,6 +24,16 @@ export default function AdBannerCarousel({
   const startX = useRef(null);
   const dragged = useRef(false);
   const unlockTimer = useRef(null);
+  const viewportRef = useRef(null);
+  // 지금 보이는 슬라이드가 광고이고 넘어가는 중이 아닐 때만 "광고가 보이는 중"으로 본다
+  // (넘어가는 0.46초 동안은 광고가 반쯤만 걸쳐 있으므로 세지 않는다)
+  const current = banners[index];
+  const isInView = useAdImpression(viewportRef, {
+    notificationId: current?.isAd ? current.notificationId : null,
+    active: Boolean(current?.isAd) && !isTransitioning,
+    onImpression: (notificationId) =>
+      confirmBannerImpression(notificationId).catch(() => {}),
+  });
   const changeTo = (next) => {
     if (isTransitioning || !banners.length) return;
     setIsTransitioning(true);
@@ -32,12 +46,13 @@ export default function AdBannerCarousel({
   // 자동 넘김: 넘어가는 중(isTransitioning)이 끝난 뒤에 다음 타이머를 건다
   // (예전에는 넘어가는 중인 상태를 기억한 채 타이머가 실행돼서 한 번 넘긴 뒤 멈췄음)
   // 배너가 한 장뿐이면 넘길 곳이 없으므로 자동 넘김을 하지 않는다
+  // 캐러셀이 화면에 안 보이면 자동 넘김을 멈춘다 (안 보는 사이 광고 차례가 지나가 버리지 않게)
   useEffect(() => {
-    if (isTransitioning || banners.length < 2) return undefined;
+    if (isTransitioning || banners.length < 2 || !isInView) return undefined;
     const timer = window.setTimeout(() => changeTo(index + 1), SLIDE_DELAY);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- changeTo는 매번 새로 만들어지므로 제외
-  }, [index, banners.length, isTransitioning]);
+  }, [index, banners.length, isTransitioning, isInView]);
   useEffect(() => () => window.clearTimeout(unlockTimer.current), []);
   // setPointerCapture 는 쓰지 않는다: 캡처하면 click 이 <a> 가 아니라 viewport 로 가서
   // 배너를 눌러도 링크로 이동하지 않았다. 대신 viewport 밖으로 나가면 스와이프로 마무리한다.
@@ -68,6 +83,7 @@ export default function AdBannerCarousel({
     <section className="ad-banner-carousel" aria-label="추천 프로모션">
       <div
         className="ad-banner-viewport"
+        ref={viewportRef}
         onPointerDown={begin}
         onPointerUp={end}
         onPointerLeave={end}
