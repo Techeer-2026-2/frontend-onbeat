@@ -1,8 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { UserRound, Heart, Music2, TrainFront, Settings, LogOut } from "lucide-react";
-import XpPanel from "../components/common/XpPanel";
-import GlassButton from "../components/common/GlassButton";
+import {
+  UserRound,
+  Library,
+  MapPin,
+  TrainFront,
+  LogOut,
+  ChevronRight,
+} from "lucide-react";
+import PageHeader from "../components/common/PageHeader";
 import ProfileEditModal from "../components/my/ProfileEditModal";
 import { useOnBeat } from "../context/OnBeatContext";
 import { usePlaylists } from "../hooks/usePlaylists";
@@ -34,64 +40,71 @@ export default function MyPage() {
   ]
     .filter(Boolean)
     .join(" · ");
+  const menus = [
+    [Library, "내 라이브러리", () => nav("/library")],
+    [
+      TrainFront,
+      "통근 플레이리스트 만들기",
+      () => nav("/playlist/commute/create"),
+    ],
+    [MapPin, "나의 통근 경로", () => nav("/map")],
+  ];
   return (
-    <div className="page my-page">
-      <XpPanel title="마이페이지 ♫" icon={UserRound}>
-        <div className="my-avatar">
-          <UserRound size={50} />
+    <div className="page">
+      <PageHeader title="마이페이지" />
+      <div className="profile">
+        <span className="profile-avatar">
+          <UserRound size={30} aria-hidden="true" />
+        </span>
+        <div className="row-text">
+          <strong>
+            {isMeLoading ? "불러오는 중..." : me?.nickname || "OnBeat 사용자"}
+          </strong>
+          {demographics && <span>{demographics}</span>}
         </div>
-        <h2 className="my-name">
-          {isMeLoading ? "불러오는 중..." : me?.nickname || "OnBeat 사용자"}
-        </h2>
-        <p className="my-sub">{demographics || "Music for Your Commute ♫"}</p>
-        {isMeError && <p className="my-hint">내 정보를 불러오지 못했어요.</p>}
-        {me && !me.ageGroup && (
-          <p className="my-hint">연령대를 입력하면 맞춤 광고를 받을 수 있어요.</p>
-        )}
         {me && (
-          <div className="my-edit">
-            <GlassButton onClick={() => setIsEditOpen(true)}>
-              정보 수정
-            </GlassButton>
-          </div>
+          <button className="text-button" onClick={() => setIsEditOpen(true)}>
+            정보 수정
+          </button>
         )}
-        <div className="my-stats">
-          <div>
-            <strong>{playlists.length}</strong>
-            <span>플레이리스트</span>
-          </div>
-          <div>
-            <strong>{favorites.length}</strong>
-            <span>저장한 음악</span>
-          </div>
-          <div>
-            <strong>
-              {profile?.averageMinutes != null
-                ? `${profile.averageMinutes}분`
-                : "-"}
-            </strong>
-            <span>통근 시간</span>
-          </div>
+      </div>
+      {isMeError && <p className="form-note">내 정보를 불러오지 못했어요.</p>}
+      {me && !me.ageGroup && (
+        <p className="form-note">연령대를 입력하면 맞춤 광고를 받을 수 있어요.</p>
+      )}
+      <div className="stats">
+        <div>
+          <strong>{playlists.length}</strong>
+          <span>플레이리스트</span>
         </div>
-      </XpPanel>
-      <XpPanel title="빠른 메뉴" icon={Settings}>
-        <div className="my-actions">
-          <button onClick={() => nav("/library")}>
-            <Music2 /> 내 라이브러리
-          </button>
-          <button onClick={() => nav("/playlist/commute/create")}>
-            <TrainFront /> 통근 플레이리스트 만들기
-          </button>
-          <button onClick={() => nav("/map")}>
-            <Heart /> 나의 통근 경로
-          </button>
-          {session && (
-            <button onClick={handleLogout}>
-              <LogOut /> 로그아웃
-            </button>
-          )}
+        <div>
+          <strong>{favorites.length}</strong>
+          <span>저장한 음악</span>
         </div>
-      </XpPanel>
+        <div>
+          <strong>
+            {profile?.averageMinutes != null
+              ? `${profile.averageMinutes}분`
+              : "-"}
+          </strong>
+          <span>통근 시간</span>
+        </div>
+      </div>
+      <div className="menu-list">
+        {menus.map(([Icon, label, open]) => (
+          <button key={label} onClick={open}>
+            <Icon size={21} aria-hidden="true" />
+            <span>{label}</span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        ))}
+        {session && (
+          <button onClick={handleLogout}>
+            <LogOut size={21} aria-hidden="true" />
+            <span>로그아웃</span>
+          </button>
+        )}
+      </div>
       {isEditOpen && me && (
         <ProfileEditModal me={me} onClose={() => setIsEditOpen(false)} />
       )}

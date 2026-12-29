@@ -1,19 +1,18 @@
-export default function GlassButton({
+// variant: primary(강조) / secondary(보조) / danger(삭제)
+export default function Button({
   children,
   onClick,
-  variant = "blue",
+  variant = "primary",
   className = "",
   disabled = false,
   type = "button",
-  title,
 }) {
   return (
     <button
       type={type}
-      title={title}
       disabled={disabled}
       onClick={onClick}
-      className={`glass-btn glass-${variant} ${className}`}
+      className={`btn btn-${variant} ${className}`}
     >
       {children}
     </button>

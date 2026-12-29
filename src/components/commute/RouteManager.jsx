@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useOnBeat } from "../../context/OnBeatContext";
-import GlassButton from "../common/GlassButton";
-import AeroSelect from "../common/AeroSelect";
+import Button from "../common/Button";
+import Select from "../common/Select";
 import PlaceInput from "./PlaceInput";
 import {
   useRouteEstimate,
@@ -38,12 +38,12 @@ export default function RouteManager({ profile, onClose }) {
     );
   };
   return (
-    <div className="route-manager">
-      <label>
+    <div className="form">
+      <label className="form-field">
         출발지
         <PlaceInput value={origin} onChange={setOrigin} ariaLabel="출발지" />
       </label>
-      <label>
+      <label className="form-field">
         도착지
         <PlaceInput
           value={destination}
@@ -51,16 +51,16 @@ export default function RouteManager({ profile, onClose }) {
           ariaLabel="도착지"
         />
       </label>
-      <label>
+      <label className="form-field">
         이동수단
-        <AeroSelect
+        <Select
           value={transport}
           options={TRANSPORT_OPTIONS}
           onValueChange={setTransport}
           ariaLabel="이동수단"
         />
       </label>
-      <p className="music-help">
+      <p className="form-note">
         예상 이동 시간:{" "}
         {route.isFetching
           ? "계산 중..."
@@ -68,9 +68,9 @@ export default function RouteManager({ profile, onClose }) {
             ? `${route.data}분`
             : "출발지와 도착지를 고르면 계산돼요"}
       </p>
-      <GlassButton onClick={save} disabled={saveProfile.isPending}>
-        {saveProfile.isPending ? "저장 중..." : "✓ 경로 저장"}
-      </GlassButton>
+      <Button onClick={save} disabled={saveProfile.isPending}>
+        {saveProfile.isPending ? "저장 중..." : "경로 저장"}
+      </Button>
     </div>
   );
 }

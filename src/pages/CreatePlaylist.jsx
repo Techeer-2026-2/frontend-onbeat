@@ -1,35 +1,24 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  Music2,
-  Search,
-  Image as ImageIcon,
-  ListMusic,
-} from "lucide-react";
-import XpPanel from "../components/common/XpPanel";
+import { Search } from "lucide-react";
+import Button from "../components/common/Button";
+import PageHeader from "../components/common/PageHeader";
+import Section from "../components/common/Section";
 import SongRow from "../components/music/SongRow";
 import { useOnBeat } from "../context/OnBeatContext";
 import { useSearchMusic } from "../hooks/useSearchMusic";
 import { useCreatePlaylist } from "../hooks/usePlaylists";
+import { PLAYLIST_COVERS } from "../api/mappers";
 import { durationLabel, totalTime } from "../utils/time";
-const covers = [
-  "/assets/albums/cd.webp",
-  "/assets/albums/headphones-meadow.webp",
-  "/assets/albums/shamrock.webp",
-  "/assets/albums/dolphin.webp",
-  "/assets/albums/blue-hour.webp",
-];
 export default function CreatePlaylist() {
   const nav = useNavigate();
   const { setToast } = useOnBeat();
   const createPlaylist = useCreatePlaylist();
   const [name, setName] = useState("나만의 플레이리스트"),
     [description, setDescription] = useState(
-      "좋아하는 노래들을 모아둔 플레이리스트 ♫",
+      "좋아하는 노래들을 모아둔 플레이리스트",
     ),
-    [cover, setCover] = useState(covers[0]),
-    [chooseCover, setChooseCover] = useState(false),
+    [cover, setCover] = useState(PLAYLIST_COVERS[0]),
     [query, setQuery] = useState(""),
     [selected, setSelected] = useState([]);
   // 곡 찾기: 음악 검색 API
@@ -82,74 +71,57 @@ export default function CreatePlaylist() {
           ? "검색 결과가 없습니다."
           : "";
   return (
-    <div className="page create-page">
-      <XpPanel
-        title="새 플레이리스트 만들기 ♫"
-        icon={Music2}
-        action={
-          <button className="back-pill" onClick={() => nav("/library")}>
-            <ArrowLeft size={19} />
-          </button>
-        }
-        className="create-details-panel"
-      >
-        <div className="playlist-form">
-          <div className="cover-edit">
-            <img src={cover} alt="새 플레이리스트 커버" />
-            <button onClick={() => setChooseCover(!chooseCover)}>
-              <ImageIcon size={17} /> 커버 선택
-            </button>
-          </div>
-          <div className="playlist-fields">
-            <label>
-              플레이리스트 이름 <span className="required">*</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={50}
-              />
-            </label>
-            <label>
-              설명 (선택)
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={3}
-              />
-            </label>
-          </div>
-        </div>
-        {chooseCover && (
-          <div className="cover-picker">
-            {covers.map((img) => (
+    <div className="page">
+      <PageHeader title="새 플레이리스트" onBack={() => nav("/library")} />
+      <div className="form">
+        <div className="cover-picker">
+          <img src={cover} alt="선택한 커버" />
+          <div role="group" aria-label="커버 선택">
+            {PLAYLIST_COVERS.map((img, i) => (
               <button
-                className={cover === img ? "selected" : ""}
                 key={img}
-                onClick={() => {
-                  setCover(img);
-                  setChooseCover(false);
-                }}
+                className={cover === img ? "selected" : ""}
+                aria-pressed={cover === img}
+                aria-label={`커버 ${i + 1}`}
+                onClick={() => setCover(img)}
               >
-                <img src={img} alt="커버 디자인" />
+                <img src={img} alt="" />
               </button>
             ))}
           </div>
-        )}
-      </XpPanel>
-      <XpPanel
-        title="플레이리스트에 음악 추가하기 ♫"
-        icon={Search}
-        className="add-songs-panel"
-      >
-        <div className="glossy-field song-filter">
-          <Search size={23} />
+        </div>
+        <label className="form-field">
+          <span>
+            이름 <b className="required">*</b>
+          </span>
+          <input
+            className="input-box"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={50}
+          />
+        </label>
+        <label className="form-field">
+          <span>설명 (선택)</span>
+          <textarea
+            className="input-box"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={2}
+          />
+        </label>
+      </div>
+      <Section title="음악 추가">
+        <div className="input-box search-box">
+          <Search size={21} aria-hidden="true" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="노래, 아티스트 검색"
+            aria-label="추가할 음악 검색"
           />
         </div>
-        <div className="song-list add-song-list">
+        <div className="add-song-list">
           {found.map((s) => (
             <SongRow
               key={s.id}
@@ -162,39 +134,32 @@ export default function CreatePlaylist() {
           ))}
           {searchStatus && <p className="empty-state">{searchStatus}</p>}
         </div>
-      </XpPanel>
-      <XpPanel
-        title={`선택한 음악 (${selected.length}곡)`}
-        icon={ListMusic}
-        className="selected-panel"
+      </Section>
+      <Section
+        title="선택한 음악"
+        action={
+          <span className="section-note">
+            {selected.length}곡 · {durationLabel(totalTime(selected))}
+          </span>
+        }
       >
-        <div className="song-list">
-          {selected.map((song, i) => (
-            <SongRow
-              key={song.id}
-              song={song}
-              rank={i + 1}
-              showDuration
-              action="remove"
-              onRemove={remove}
-            />
-          ))}
-          {!selected.length && (
-            <p className="empty-state">위 목록에서 음악을 추가해 주세요.</p>
-          )}
-        </div>
-        <div className="selected-total">
-          총 {selected.length}곡 · {durationLabel(totalTime(selected))}
-        </div>
-      </XpPanel>
-      <button
-        className="giant-green-btn"
-        onClick={submit}
-        disabled={createPlaylist.isPending}
-      >
-        <Music2 size={28} fill="#277200" />{" "}
+        {selected.map((song, i) => (
+          <SongRow
+            key={song.id}
+            song={song}
+            rank={i + 1}
+            showDuration
+            action="remove"
+            onRemove={remove}
+          />
+        ))}
+        {!selected.length && (
+          <p className="empty-state">위 목록에서 음악을 추가해 주세요.</p>
+        )}
+      </Section>
+      <Button onClick={submit} disabled={createPlaylist.isPending}>
         {createPlaylist.isPending ? "만드는 중..." : "플레이리스트 만들기"}
-      </button>
+      </Button>
     </div>
   );
 }

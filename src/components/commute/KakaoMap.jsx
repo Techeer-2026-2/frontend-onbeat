@@ -32,7 +32,7 @@ const hasCoords = (place) =>
 
 // 출발지·도착지를 카카오 지도 위에 표시한다.
 // ref 로 zoomIn / zoomOut / reset 을 부를 수 있다 (지도 위 확대·축소 버튼용).
-// 키가 없거나 SDK 로딩에 실패하면 onError 를 부른다 (부모가 기존 이미지로 대신 보여준다).
+// 키가 없거나 SDK 로딩에 실패하면 onError 를 부른다 (부모가 안내 문구를 대신 보여준다).
 const KakaoMap = forwardRef(function KakaoMap(
   { departure, arrival, onError },
   ref,
@@ -95,8 +95,8 @@ const KakaoMap = forwardRef(function KakaoMap(
     overlaysRef.current = [];
 
     const marks = [
-      { place: departure, label: "출발", color: "#0878dc" },
-      { place: arrival, label: "도착", color: "#e5484d" },
+      { place: departure, label: "출발", color: "#1450f5" },
+      { place: arrival, label: "도착", color: "#12151a" },
     ].filter(({ place }) => hasCoords(place));
 
     marks.forEach(({ place, label, color }) => {
@@ -119,7 +119,7 @@ const KakaoMap = forwardRef(function KakaoMap(
             ({ place }) => new kakao.maps.LatLng(place.latitude, place.longitude),
           ),
           strokeWeight: 5,
-          strokeColor: "#0878dc",
+          strokeColor: "#1450f5",
           strokeOpacity: 0.8,
           strokeStyle: "shortdash",
         }),

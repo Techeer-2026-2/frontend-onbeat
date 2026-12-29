@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
-export default function AeroSelect({ value, options, onValueChange, ariaLabel, className = '' }) {
+export default function Select({ value, options, onValueChange, ariaLabel, className = '' }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
 
@@ -25,11 +25,11 @@ export default function AeroSelect({ value, options, onValueChange, ariaLabel, c
     setOpen(false);
   };
 
-  return <div className={`aero-select ${open ? 'is-open' : ''} ${className}`} ref={rootRef}>
-    <button type="button" className="aero-select-trigger" onClick={() => setOpen((current) => !current)} aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open}>
+  return <div className={`select ${open ? 'is-open' : ''} ${className}`} ref={rootRef}>
+    <button type="button" className="select-trigger" onClick={() => setOpen((current) => !current)} aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open}>
       <span>{value}</span><ChevronDown size={18} aria-hidden="true" />
     </button>
-    {open && <div className="aero-select-menu" role="listbox" aria-label={ariaLabel}>
+    {open && <div className="select-menu" role="listbox" aria-label={ariaLabel}>
       {options.map((option) => <button type="button" key={option} role="option" aria-selected={option === value} className={option === value ? 'selected' : ''} onClick={() => choose(option)}>{option}</button>)}
     </div>}
   </div>;

@@ -16,14 +16,14 @@ export default function Modal({ title, onClose, children }) {
       }}
     >
       <div
-        className="xp-modal"
+        className="modal"
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
         <div className="modal-title">
-          <b>{title}</b>
-          <button onClick={onClose} aria-label="닫기">
+          <h2>{title}</h2>
+          <button className="icon-button" onClick={onClose} aria-label="닫기">
             <X size={22} />
           </button>
         </div>

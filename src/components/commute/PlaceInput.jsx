@@ -25,7 +25,7 @@ export default function PlaceInput({
   };
 
   return (
-    <div className="field-end place-input">
+    <div className="input-box place-input">
       <input
         value={value ? value.placeName : text}
         onChange={(e) => {

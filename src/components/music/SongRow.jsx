@@ -1,26 +1,10 @@
-import {
-  Play,
-  Plus,
-  Check,
-  X,
-  Heart,
-  GripVertical,
-  MoreVertical,
-} from "lucide-react";
+import { Play, Plus, Check, X, Heart, MoreVertical } from "lucide-react";
 import { secondsToTime } from "../../utils/time";
 import { useOnBeat } from "../../context/OnBeatContext";
-export function PlayBubble({ song, className = "" }) {
-  const { playSong } = useOnBeat();
-  return (
-    <button
-      className={`round-play ${className}`}
-      onClick={() => playSong(song)}
-      aria-label="곡 재생"
-    >
-      <Play size={19} fill="#0575e2" />
-    </button>
-  );
-}
+import Button from "../common/Button";
+
+// 곡 한 줄
+// action: menu(옵션) / favorite(좋아요) / add(담기) / remove(빼기) / none(재생만)
 export default function SongRow({
   song,
   rank,
@@ -29,11 +13,10 @@ export default function SongRow({
   onAdd,
   onRemove,
   selected = false,
-  draggable = false,
-  compact = false,
   onSongClick,
 }) {
-  const { toggleFavorite, isFavorite, setToast, setModal } = useOnBeat();
+  const { playSong, toggleFavorite, isFavorite, setToast, setModal } =
+    useOnBeat();
   const liked = isFavorite(song.id);
   const showMenu = () =>
     setModal({
@@ -45,72 +28,75 @@ export default function SongRow({
           <p>{song.artist}</p>
           {song.album && <p>{song.album}</p>}
           <p>재생 시간 {secondsToTime(song.duration)}</p>
-          <button
-            className="glass-btn glass-blue"
+          <Button
             onClick={() => {
               toggleFavorite(song);
               setModal(null);
               setToast("저장한 음악이 변경되었습니다.");
             }}
           >
-            <Heart size={17} /> {liked ? "좋아요 해제" : "좋아요"}
-          </button>
+            <Heart size={18} /> {liked ? "좋아요 해제" : "좋아요"}
+          </Button>
         </div>
       ),
     });
   return (
-    <div className={`song-row ${compact ? "song-row-compact" : ""}`}>
-      {draggable && <GripVertical className="drag-handle" size={20} />}{" "}
+    <div className="list-row song-row">
       {rank !== undefined && <b className="song-rank">{rank}</b>}
-      <img
-        className="song-cover"
-        src={song.cover}
-        alt={`${song.title} 앨범 커버`}
-      />
+      <img className="cover" src={song.cover} alt="" />
       <div
-        className={`song-text ${onSongClick ? "song-text-clickable" : ""}`}
+        className={`row-text ${onSongClick ? "is-clickable" : ""}`}
         onClick={onSongClick}
       >
         <strong>{song.title}</strong>
-        <span>{song.artist}</span>
-        {!showDuration && action === "menu" && (
-          <small>{secondsToTime(song.duration)} · 곡</small>
-        )}
+        <span>
+          {song.artist}
+          {(showDuration || action === "menu") &&
+            song.duration &&
+            ` · ${secondsToTime(song.duration)}`}
+        </span>
       </div>
-      {showDuration && (
-        <span className="song-duration">{secondsToTime(song.duration)}</span>
-      )}
       {action === "favorite" && (
         <button
-          className={`heart-button ${liked ? "liked" : ""}`}
+          className={`icon-button ${liked ? "liked" : ""}`}
           onClick={() => toggleFavorite(song)}
-          aria-label="좋아요"
+          aria-label={liked ? "좋아요 해제" : "좋아요"}
         >
-          <Heart size={24} fill={liked ? "#f767bf" : "transparent"} />
+          <Heart size={20} fill={liked ? "currentColor" : "none"} />
         </button>
       )}
-      <PlayBubble song={song} />
+      <button
+        className="icon-button play-button"
+        onClick={() => playSong(song)}
+        aria-label={`${song.title} 재생`}
+      >
+        <Play size={18} fill="currentColor" />
+      </button>
       {action === "menu" && (
-        <button className="icon-only" onClick={showMenu} aria-label="옵션">
-          <MoreVertical size={21} />
+        <button
+          className="icon-button more-button"
+          onClick={showMenu}
+          aria-label="옵션"
+        >
+          <MoreVertical size={20} />
         </button>
       )}
       {action === "add" && (
         <button
-          className={`round-add ${selected ? "added" : ""}`}
+          className={`icon-button add-button ${selected ? "added" : ""}`}
           onClick={() => onAdd(song.id)}
           aria-label={selected ? "음악 선택됨" : "음악 추가"}
         >
-          {selected ? <Check size={21} /> : <Plus size={21} />}
+          {selected ? <Check size={20} /> : <Plus size={20} />}
         </button>
       )}
       {action === "remove" && (
         <button
-          className="round-remove"
+          className="icon-button more-button"
           onClick={() => onRemove(song.id)}
           aria-label="음악 제거"
         >
-          <X size={21} />
+          <X size={20} />
         </button>
       )}
     </div>
