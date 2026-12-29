@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { UserPlus, Mail, Lock, UserRound } from "lucide-react";
+import { Mail, Lock, UserRound } from "lucide-react";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
-import GlassButton from "../components/common/GlassButton";
+import Button from "../components/common/Button";
 import { useAuthActions, useSession } from "../hooks/useAuth";
 import { AGE_GROUP_OPTIONS, GENDER_OPTIONS } from "../data/profileOptions";
 
 // 선택 입력(연령대·성별) 버튼 묶음. 같은 버튼을 다시 누르면 선택이 풀린다
 function OptionalChips({ label, options, value, onChange }) {
   return (
-    <fieldset className="auth-chip-group">
+    <fieldset className="form-field">
       <legend>
         {label} <small>(선택)</small>
       </legend>
@@ -115,9 +115,11 @@ export default function Signup() {
   };
 
   return (
-    <AuthLayout title="회원가입 ♫" icon={UserPlus}>
-      <form className="auth-form" onSubmit={submit} noValidate>
-        <p className="auth-lead">가입하고 나만의 통근 플레이리스트를 만들어 보세요.</p>
+    <AuthLayout
+      title="회원가입"
+      lead="가입하고 나만의 통근 플레이리스트를 만들어 보세요."
+    >
+      <form className="form" onSubmit={submit} noValidate>
         <AuthField
           label="이메일"
           icon={Mail}
@@ -172,17 +174,17 @@ export default function Signup() {
           value={gender}
           onChange={setGender}
         />
-        <p className="auth-hint">
+        <p className="form-note">
           연령대를 선택하면 맞춤 광고 배너를 받을 수 있어요. 나중에 마이페이지에서도 바꿀 수 있어요.
         </p>
         {serverError && (
-          <p className="auth-error" role="alert">
+          <p className="form-error" role="alert">
             {serverError}
           </p>
         )}
-        <GlassButton type="submit" variant="green" className="auth-submit" disabled={isPending}>
+        <Button type="submit" disabled={isPending}>
           {isPending ? "가입 중..." : "가입하고 시작하기"}
-        </GlassButton>
+        </Button>
         <p className="auth-switch">
           이미 계정이 있나요? <Link to="/login" state={location.state}>로그인</Link>
         </p>

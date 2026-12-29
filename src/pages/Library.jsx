@@ -1,16 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  FolderHeart,
-  Music2,
-  Heart,
-  Plus,
-  TrainFront,
-  Trash2,
-  CheckSquare,
-  Square,
-} from "lucide-react";
-import XpPanel from "../components/common/XpPanel";
+import { Plus, TrainFront, Trash2 } from "lucide-react";
+import Button from "../components/common/Button";
+import PageHeader from "../components/common/PageHeader";
+import Section from "../components/common/Section";
+import Tabs from "../components/common/Tabs";
 import PlaylistRow from "../components/music/PlaylistRow";
 import SongRow from "../components/music/SongRow";
 import { useOnBeat } from "../context/OnBeatContext";
@@ -56,25 +50,18 @@ export default function Library() {
     setModal({
       title: "선택한 플레이리스트 삭제",
       content: (
-        <div className="playlist-delete-confirm">
-          <Trash2 size={38} />
+        <div className="confirm">
           <p>
             <strong>{selectedIds.length}개</strong>의 플레이리스트를 삭제할까요?
           </p>
           <small>삭제한 플레이리스트는 되돌릴 수 없습니다.</small>
-          <div>
-            <button
-              className="glass-btn playlist-delete-cancel"
-              onClick={() => setModal(null)}
-            >
+          <div className="button-row">
+            <Button variant="secondary" onClick={() => setModal(null)}>
               취소
-            </button>
-            <button
-              className="playlist-delete-confirm-btn"
-              onClick={confirmDelete}
-            >
+            </Button>
+            <Button variant="danger" onClick={confirmDelete}>
               삭제
-            </button>
+            </Button>
           </div>
         </div>
       ),
@@ -87,57 +74,59 @@ export default function Library() {
       : !playlistItems.length
         ? "아직 만든 플레이리스트가 없어요."
         : "";
+  // 가장 최근 통근 플레이리스트는 맨 위에 강조해서 보여준다 (선택 삭제 중에는 다른 목록과 똑같이)
+  const featured = selectionMode
+    ? null
+    : playlistItems
+        .filter((p) => p.isCommute)
+        .reduce((latest, p) => (!latest || p.id > latest.id ? p : latest), null);
+  const changeTab = (next) => {
+    setTab(next);
+    finishSelection();
+  };
   return (
-    <div className="page library-page">
-      <XpPanel
-        title="내 플레이리스트 ♫"
-        icon={FolderHeart}
-        className="library-main-panel"
-      >
-        <div className="large-tabs">
-          <button
-            className={tab === "playlists" ? "active" : ""}
-            onClick={() => setTab("playlists")}
-          >
-            <Music2 size={20} /> 내 플레이리스트
-          </button>
-          <button
-            className={tab === "saved" ? "active" : ""}
-            onClick={() => setTab("saved")}
-          >
-            <Heart size={20} fill="#ee83c5" /> 저장한 음악
-          </button>
-        </div>
-        {tab === "playlists" ? (
-          <>
-            <div className="playlist-selection-toolbar">
-              {selectionMode ? (
-                <>
-                  <button onClick={toggleAll}>
-                    {allSelected ? (
-                      <CheckSquare size={17} />
-                    ) : (
-                      <Square size={17} />
-                    )}{" "}
-                    {allSelected ? "전체 해제" : "전체 선택"}
-                  </button>
-                  <span>{selectedIds.length}개 선택됨</span>
-                  <button onClick={finishSelection}>취소</button>
-                </>
-              ) : (
-                <button
-                  onClick={() => setSelectionMode(true)}
-                  disabled={!playlistItems.length}
-                >
-                  <Trash2 size={16} /> 선택 삭제
-                </button>
-              )}
+    <div className="page">
+      <PageHeader
+        title="라이브러리"
+        action={
+          tab === "playlists" &&
+          playlistItems.length > 0 && (
+            <button
+              className="text-button"
+              onClick={
+                selectionMode ? finishSelection : () => setSelectionMode(true)
+              }
+            >
+              {selectionMode ? "취소" : "선택"}
+            </button>
+          )
+        }
+      />
+      <Tabs
+        options={[
+          ["playlists", "플레이리스트"],
+          ["saved", "저장한 음악"],
+        ]}
+        value={tab}
+        onChange={changeTab}
+        label="라이브러리 종류"
+      />
+      {tab === "playlists" ? (
+        <>
+          {selectionMode && (
+            <div className="selection-bar">
+              <button className="text-button" onClick={toggleAll}>
+                {allSelected ? "전체 해제" : "전체 선택"}
+              </button>
+              <span>{selectedIds.length}개 선택됨</span>
             </div>
-            <div className="playlist-list">
-              {playlistStatus && (
-                <p className="empty-state">{playlistStatus}</p>
-              )}
-              {playlistItems.map((p) => (
+          )}
+          {featured && <PlaylistRow playlist={featured} featured />}
+          <div>
+            {playlistStatus && <p className="empty-state">{playlistStatus}</p>}
+            {playlistItems
+              .filter((p) => p.id !== featured?.id)
+              .map((p) => (
                 <PlaylistRow
                   key={p.id}
                   playlist={p}
@@ -146,47 +135,42 @@ export default function Library() {
                   onSelectionChange={() => toggleSelection(p.id)}
                 />
               ))}
-            </div>
-            {selectionMode && (
-              <button
-                className="playlist-delete-action"
-                disabled={!selectedIds.length || deletePlaylists.isPending}
-                onClick={requestDelete}
-              >
-                <Trash2 size={19} />{" "}
-                {deletePlaylists.isPending
-                  ? "삭제하는 중..."
-                  : "선택한 플레이리스트 삭제"}
-                {selectedIds.length ? ` (${selectedIds.length})` : ""}
-              </button>
-            )}
-          </>
-        ) : (
-          <div className="song-list">
-            {favorites.map((s) => (
-              <SongRow key={s.id} song={s} action="favorite" />
-            ))}
-            {!favorites.length && (
-              <p className="empty-state">저장한 음악이 없습니다.</p>
-            )}
           </div>
-        )}
-        <div className="library-add-actions">
-          <button onClick={() => nav("/playlist/create")}>
-            <Plus size={17} /> 일반 플레이리스트 만들기
-          </button>
-          <button onClick={() => nav("/playlist/commute/create")}>
-            <TrainFront size={17} /> 통근 플레이리스트 만들기
-          </button>
-        </div>
-      </XpPanel>
-      <XpPanel
-        title={`저장한 음악 ♥`}
-        icon={Music2}
-        action={<span className="count-label">총 {favorites.length}곡</span>}
-        className="library-favorites-panel"
-      >
-        <div className="song-list">
+          {selectionMode ? (
+            <Button
+              variant="danger"
+              disabled={!selectedIds.length || deletePlaylists.isPending}
+              onClick={requestDelete}
+            >
+              <Trash2 size={18} />
+              {deletePlaylists.isPending
+                ? "삭제하는 중..."
+                : `선택한 플레이리스트 삭제${selectedIds.length ? ` (${selectedIds.length})` : ""}`}
+            </Button>
+          ) : (
+            <Section title="새로 만들기">
+              <div className="button-row">
+                <Button
+                  variant="secondary"
+                  onClick={() => nav("/playlist/create")}
+                >
+                  <Plus size={20} /> 일반
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => nav("/playlist/commute/create")}
+                >
+                  <TrainFront size={20} /> 통근 맞춤
+                </Button>
+              </div>
+            </Section>
+          )}
+        </>
+      ) : (
+        <div>
+          {favorites.length > 0 && (
+            <p className="list-count">총 {favorites.length}곡</p>
+          )}
           {favorites.map((song) => (
             <SongRow key={song.id} song={song} showDuration action="favorite" />
           ))}
@@ -196,7 +180,7 @@ export default function Library() {
             </p>
           )}
         </div>
-      </XpPanel>
+      )}
     </div>
   );
 }

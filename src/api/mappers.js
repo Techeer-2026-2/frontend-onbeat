@@ -6,17 +6,18 @@
 // - duration: 원곡 길이(초). 모르면 null
 // - previewDuration: 실제로 재생되는 미리듣기 길이(30초)
 
-const DEFAULT_COVER = "/assets/albums/cd.webp";
+const DEFAULT_COVER = "/assets/covers/default.svg";
 const PREVIEW_SECONDS = 30;
 
-const PLAYLIST_COVERS = [
-  "/assets/albums/cd.webp",
-  "/assets/albums/shamrock.webp",
-  "/assets/albums/dolphin.webp",
-  "/assets/albums/blue-hour.webp",
-  "/assets/albums/floral.webp",
+// 플레이리스트 만들기 화면에서 고를 수 있는 커버
+export const PLAYLIST_COVERS = [
+  "/assets/covers/sunrise.svg",
+  "/assets/covers/record.svg",
+  "/assets/covers/hills.svg",
+  "/assets/covers/arch.svg",
+  "/assets/covers/stripe.svg",
 ];
-const COMMUTE_COVER = "/assets/albums/headphones-meadow.webp";
+const COMMUTE_COVER = "/assets/covers/commute.svg";
 const COVER_STORAGE_KEY = "onbeat-playlist-covers";
 
 const millisToSeconds = (ms) => (ms ? Math.round(ms / 1000) : null);
@@ -66,7 +67,7 @@ export const songToTrackAddRequest = (song) => ({
   trackName: song.title,
   artistName: song.artist,
   collectionName: song.album ?? undefined,
-  artworkUrl: song.cover === DEFAULT_COVER ? undefined : song.cover,
+  artworkUrl: song.cover?.startsWith("/assets/") ? undefined : song.cover, // 앱 기본 커버는 서버에 보내지 않음
   previewUrl: song.previewUrl,
   trackTimeMillis: song.duration ? song.duration * 1000 : undefined,
   genre: song.category ?? undefined,
@@ -90,11 +91,13 @@ export const savePlaylistCover = (playlistId, cover) => {
     // 저장 실패해도 기본 커버로 보이면 되므로 무시
   }
 };
-const playlistCover = (playlist) =>
-  readCovers()[playlist.id] ??
-  (playlist.type === "COMMUTE_GENERATED"
+const playlistCover = (playlist) => {
+  const saved = readCovers()[playlist.id];
+  if (PLAYLIST_COVERS.includes(saved)) return saved; // 예전 디자인의 커버는 지금 커버로 대신한다
+  return playlist.type === "COMMUTE_GENERATED"
     ? COMMUTE_COVER
-    : PLAYLIST_COVERS[playlist.id % PLAYLIST_COVERS.length]);
+    : PLAYLIST_COVERS[playlist.id % PLAYLIST_COVERS.length];
+};
 
 // PlaylistResponse / PlaylistDetailResponse / PlaylistGenerateResponse → 화면용 플레이리스트
 export const toPlaylist = (playlist) => ({

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Modal from "../common/Modal";
-import GlassButton from "../common/GlassButton";
+import Button from "../common/Button";
 import { useOnBeat } from "../../context/OnBeatContext";
 import { useUpdateMe } from "../../hooks/useMe";
 import { AGE_GROUP_OPTIONS, GENDER_OPTIONS } from "../../data/profileOptions";
@@ -11,7 +11,7 @@ const NICKNAME_MAX = 50;
 // 서버는 보내지 않은 값을 그대로 두므로 "선택 안 함"으로 되돌릴 수는 없다 (백엔드 #160)
 function OptionChips({ label, options, value, onChange }) {
   return (
-    <fieldset className="profile-field-group">
+    <fieldset className="form-field">
       <legend>{label}</legend>
       <div className="chips">
         {options.map((option) => (
@@ -65,10 +65,10 @@ export default function ProfileEditModal({ me, onClose }) {
 
   return (
     <Modal title="내 정보 수정" onClose={onClose}>
-      <form className="profile-form" onSubmit={submit}>
-        <label className="profile-field-group">
+      <form className="form" onSubmit={submit}>
+        <label className="form-field">
           <span>닉네임</span>
-          <div className="glossy-field profile-input">
+          <div className="input-box">
             <input
               value={nickname}
               maxLength={NICKNAME_MAX}
@@ -89,26 +89,25 @@ export default function ProfileEditModal({ me, onClose }) {
           value={gender}
           onChange={setGender}
         />
-        <p className="profile-note">
+        <p className="form-note">
           연령대·성별은 맞춤 광고에 쓰여요. 한 번 저장하면 다른 값으로 바꿀 수는
           있지만 비울 수는 없어요.
         </p>
         {error && (
-          <p className="profile-error" role="alert">
+          <p className="form-error" role="alert">
             {error}
           </p>
         )}
-        <div className="profile-actions">
-          <GlassButton onClick={onClose} disabled={updateMe.isPending}>
+        <div className="button-row">
+          <Button variant="secondary" onClick={onClose} disabled={updateMe.isPending}>
             취소
-          </GlassButton>
-          <GlassButton
+          </Button>
+          <Button
             type="submit"
-            variant="green"
             disabled={updateMe.isPending}
           >
             {updateMe.isPending ? "저장 중..." : "저장"}
-          </GlassButton>
+          </Button>
         </div>
       </form>
     </Modal>

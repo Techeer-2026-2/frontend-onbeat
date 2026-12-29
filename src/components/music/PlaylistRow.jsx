@@ -34,6 +34,7 @@ export default function PlaylistRow({
   playlist,
   selectionMode = false,
   selected = false,
+  featured = false, // 통근 플레이리스트를 크게 강조해서 보여줄 때
   onSelectionChange,
 }) {
   const { playCollection, setModal, setToast } = useOnBeat();
@@ -51,43 +52,42 @@ export default function PlaylistRow({
     }
   };
   return (
-    <div className={`playlist-row ${selectionMode ? "is-selecting" : ""}`}>
+    <div className={`list-row playlist-row ${featured ? "is-featured" : ""}`}>
       {selectionMode && (
-        <label className="playlist-selection-check">
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={(event) => onSelectionChange?.(event.target.checked)}
-            aria-label={`${playlist?.name || "플레이리스트"} 선택`}
-          />
-          <span aria-hidden="true">✓</span>
-        </label>
+        <input
+          type="checkbox"
+          className="check"
+          checked={selected}
+          onChange={(event) => onSelectionChange?.(event.target.checked)}
+          aria-label={`${playlist.name || "플레이리스트"} 선택`}
+        />
       )}
-      <img src={playlist?.cover} alt="플레이리스트 커버" />
-      <div className="playlist-row-text">
-        <strong>{playlist?.name}</strong>
+      {!featured && <img className="cover" src={playlist.cover} alt="" />}
+      <div className="row-text">
+        <strong>{playlist.name}</strong>
         <span>
+          {featured && "통근 플레이리스트 · "}
           {playlist.trackCount}곡 · {durationLabel(playlist.totalDurationSec)}
         </span>
       </div>
       <button
-        className="round-play"
+        className="icon-button play-button"
         onClick={play}
-        aria-label={`${playlist?.name || "플레이리스트"} 재생`}
+        aria-label={`${playlist.name || "플레이리스트"} 재생`}
       >
-        <Play size={19} fill="#0575e2" />
+        <Play size={18} fill="currentColor" />
       </button>
       <button
-        className="icon-only"
+        className="icon-button more-button"
         onClick={() =>
           setModal({
-            title: playlist?.name,
+            title: playlist.name,
             content: <PlaylistSongs playlist={playlist} />,
           })
         }
         aria-label="플레이리스트 정보"
       >
-        <MoreVertical size={22} />
+        <MoreVertical size={20} />
       </button>
     </div>
   );

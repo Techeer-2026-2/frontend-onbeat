@@ -1,16 +1,7 @@
 import { useRef, useState } from "react";
-import {
-  MapPin,
-  TrainFront,
-  Map as MapIcon,
-  Clock3,
-  Plus,
-  Minus,
-  LocateFixed,
-  Check,
-} from "lucide-react";
-import XpPanel from "../components/common/XpPanel";
-import GlassButton from "../components/common/GlassButton";
+import { Plus, Minus, LocateFixed, MapPinOff } from "lucide-react";
+import Button from "../components/common/Button";
+import RouteLine from "../components/commute/RouteLine";
 import RouteManager from "../components/commute/RouteManager";
 import KakaoMap from "../components/commute/KakaoMap";
 import { useOnBeat } from "../context/OnBeatContext";
@@ -52,8 +43,7 @@ function commuteProgress(session, now) {
 
 export default function Map() {
   const { setModal, setToast } = useOnBeat();
-  const [zoom, setZoom] = useState(1);
-  // 카카오맵 키가 없거나 SDK 로딩에 실패하면 예전 그림 지도를 보여준다
+  // 카카오맵 키가 없거나 SDK 로딩에 실패하면 안내 문구를 보여준다
   const [mapFailed, setMapFailed] = useState(
     !import.meta.env.VITE_KAKAO_MAP_KEY,
   );
@@ -76,9 +66,27 @@ export default function Map() {
   const { progress, remaining } = session
     ? commuteProgress(session, now)
     : { progress: 0, remaining: null };
-  const routeName = profile
-    ? `${profile.departure?.placeName ?? "출발지"} → ${profile.arrival?.placeName ?? "도착지"}`
-    : "등록된 통근 경로 없음";
+  const isLoading = profileLoading || sessionQuery.isLoading;
+
+  // 지금 상황을 한 문장으로 (화면에서 가장 크게 보인다)
+  const headline = () => {
+    if (isLoading) return "불러오는 중...";
+    if (sessionQuery.isError) return "통근 상태를 불러오지 못했어요";
+    if (session) {
+      if (remaining === null) return "통근 중이에요";
+      return remaining > 0 ? `${remaining}분 남았어요` : "곧 도착해요";
+    }
+    return profile ? "아직 출발 전이에요" : "통근 경로를 등록해 주세요";
+  };
+  const summary = [
+    session ? "통근 중" : "나의 통근",
+    profile?.transport,
+    !session &&
+      profile?.averageMinutes != null &&
+      `예상 ${profile.averageMinutes}분`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const openManager = () =>
     setModal({
@@ -118,159 +126,99 @@ export default function Map() {
     });
 
   return (
-    <div className="page map-page">
-      <XpPanel
-        title="나의 통근 지도 ♫"
-        icon={MapPin}
-        className="map-main-panel"
-      >
-        <div className="map-canvas">
-          {mapFailed ? (
-            <div
-              className="map-image"
-              style={{ transform: `scale(${zoom})` }}
-              role="img"
-              aria-label={`${routeName} 통근 경로를 표시한 지도`}
-            ></div>
-          ) : (
+    <div className="map-page">
+      <div className="map-canvas">
+        {mapFailed ? (
+          <div className="map-empty">
+            <MapPinOff size={28} aria-hidden="true" />
+            <p>지금은 지도를 표시할 수 없어요.</p>
+          </div>
+        ) : (
+          <>
             <KakaoMap
               ref={mapRef}
               departure={profile?.departure}
               arrival={profile?.arrival}
               onError={() => setMapFailed(true)}
             />
-          )}
-          <div className="map-zoom">
-            <button
-              onClick={() =>
-                mapFailed
-                  ? setZoom((z) => Math.min(1.65, +(z + 0.15).toFixed(2)))
-                  : mapRef.current?.zoomIn()
-              }
-              aria-label="지도 확대"
-            >
-              <Plus size={23} />
-            </button>
-            <button
-              onClick={() =>
-                mapFailed
-                  ? setZoom((z) => Math.max(1, +(z - 0.15).toFixed(2)))
-                  : mapRef.current?.zoomOut()
-              }
-              aria-label="지도 축소"
-            >
-              <Minus size={23} />
-            </button>
-            <button
-              onClick={() => (mapFailed ? setZoom(1) : mapRef.current?.reset())}
-              aria-label="지도 초기화"
-            >
-              <LocateFixed size={23} />
-            </button>
-          </div>
-        </div>
-      </XpPanel>
-      <XpPanel
-        title="내 통근 경로"
-        icon={TrainFront}
-        className="saved-route-panel"
-      >
-        <div className="saved-route-content">
-          <img src="/assets/albums/subway.webp" alt="지하철 노선" />
-          <div>
-            <h3>{profileLoading ? "불러오는 중..." : routeName}</h3>
-            {profile ? (
-              <>
-                <p>
-                  <TrainFront size={19} /> {profile.transport} · 예상 소요시간{" "}
-                  {profile.averageMinutes ?? "-"}분
-                </p>
-                <span className="route-saved">
-                  <Check size={18} /> 경로 저장 완료
-                </span>
-              </>
-            ) : (
-              !profileLoading && <p>출발지와 도착지를 등록해 주세요.</p>
-            )}
-          </div>
-          <GlassButton onClick={openManager} className="route-manage-btn">
-            <MapIcon size={19} /> {profile ? "경로 관리" : "경로 등록"}
-          </GlassButton>
-        </div>
-      </XpPanel>
-      <XpPanel
-        title="현재 통근 상태 ♫"
-        icon={TrainFront}
-        className="status-panel"
-      >
-        {session ? (
-          <>
-            <div className="status-main">
-              <img
-                src="/assets/albums/subway-front.webp"
-                alt="진행 중인 지하철"
-              />
-              <div className="status-copy">
-                <h3>
-                  <i className="live-dot" /> 현재 통근 중
-                </h3>
-                <strong>{routeName}</strong>
-                <p>
-                  <MapPin size={17} /> 출발: {timeLabel(session.startedAt)} ·
-                  도착 예정: {timeLabel(session.expectedArrivalAt)}
-                </p>
-                <p>
-                  <Clock3 size={17} /> 남은 시간: 약 {remaining ?? "-"}분
-                </p>
-              </div>
-              <div className="progress-box">
-                <span>진행률</span>
-                <strong>{progress}%</strong>
-              </div>
-            </div>
-            <div className="progress-track big-progress">
-              <span style={{ width: `${progress}%` }} />
-            </div>
-            <div className="commute-session-actions">
-              <GlassButton onClick={complete} disabled={busy} variant="green">
-                ✓ 통근 완료
-              </GlassButton>
-              <GlassButton onClick={cancel} disabled={busy}>
-                통근 취소
-              </GlassButton>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="status-main">
-              <img src="/assets/albums/subway-front.webp" alt="지하철" />
-              <div className="status-copy">
-                <h3>
-                  {sessionQuery.isLoading
-                    ? "불러오는 중..."
-                    : sessionQuery.isError
-                      ? "통근 상태를 불러오지 못했어요"
-                      : "지금은 통근 중이 아니에요"}
-                </h3>
-                <strong>{routeName}</strong>
-                <p>
-                  <Clock3 size={17} /> 통근을 시작하면 듣는 음악이 통근 기록에
-                  남아요.
-                </p>
-              </div>
-            </div>
-            <div className="commute-session-actions">
-              <GlassButton
-                onClick={start}
-                disabled={busy || sessionQuery.isLoading}
-                variant="green"
+            <div className="map-zoom">
+              <button
+                className="icon-button"
+                onClick={() => mapRef.current?.zoomIn()}
+                aria-label="지도 확대"
               >
-                ▶ 통근 시작
-              </GlassButton>
+                <Plus size={20} />
+              </button>
+              <button
+                className="icon-button"
+                onClick={() => mapRef.current?.zoomOut()}
+                aria-label="지도 축소"
+              >
+                <Minus size={20} />
+              </button>
+              <button
+                className="icon-button"
+                onClick={() => mapRef.current?.reset()}
+                aria-label="지도 초기화"
+              >
+                <LocateFixed size={20} />
+              </button>
             </div>
           </>
         )}
-      </XpPanel>
+      </div>
+      <section className="commute-status">
+        <div className="commute-headline">
+          <div>
+            <p>{summary}</p>
+            <h1>{headline()}</h1>
+          </div>
+          {profile && (
+            <button className="text-button" onClick={openManager}>
+              경로 관리
+            </button>
+          )}
+        </div>
+        {profile && (
+          <RouteLine
+            departure={profile.departure?.placeName}
+            arrival={profile.arrival?.placeName}
+            departureNote={
+              session ? `${timeLabel(session.startedAt)} 출발` : "출발"
+            }
+            arrivalNote={
+              session
+                ? `${timeLabel(session.expectedArrivalAt)} 도착 예정`
+                : "도착"
+            }
+            progress={session ? progress : null}
+          />
+        )}
+        {session ? (
+          <div className="button-row">
+            <Button onClick={complete} disabled={busy}>
+              통근 완료
+            </Button>
+            <Button
+              variant="secondary"
+              className="btn-narrow"
+              onClick={cancel}
+              disabled={busy}
+            >
+              취소
+            </Button>
+          </div>
+        ) : (
+          <>
+            <p className="form-note">
+              통근을 시작하면 듣는 음악이 통근 기록에 남아요.
+            </p>
+            <Button onClick={start} disabled={busy || isLoading}>
+              {profile || isLoading ? "통근 시작" : "경로 등록"}
+            </Button>
+          </>
+        )}
+      </section>
     </div>
   );
 }

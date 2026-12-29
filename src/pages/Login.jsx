@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, Mail, Lock } from "lucide-react";
+import { Mail, Lock } from "lucide-react";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
-import GlassButton from "../components/common/GlassButton";
+import Button from "../components/common/Button";
 import { useAuthActions, useSession } from "../hooks/useAuth";
 
 export default function Login() {
@@ -42,14 +42,12 @@ export default function Login() {
   };
 
   return (
-    <AuthLayout title="로그인 ♫" icon={LogIn}>
-      <form className="auth-form" onSubmit={submit} noValidate>
-        {justSignedUp ? (
+    <AuthLayout title="로그인" lead="통근길 음악, OnBeat에 오신 걸 환영해요.">
+      <form className="form" onSubmit={submit} noValidate>
+        {justSignedUp && (
           <p className="auth-notice" role="status">
             회원가입이 완료됐어요. 로그인해 주세요.
           </p>
-        ) : (
-          <p className="auth-lead">통근길 음악, OnBeat 에 오신 걸 환영해요!</p>
         )}
         <AuthField
           label="이메일"
@@ -72,13 +70,13 @@ export default function Login() {
           autoFocus={justSignedUp}
         />
         {error && (
-          <p className="auth-error" role="alert">
+          <p className="form-error" role="alert">
             {error}
           </p>
         )}
-        <GlassButton type="submit" variant="green" className="auth-submit" disabled={isPending}>
+        <Button type="submit" disabled={isPending}>
           {isPending ? "로그인 중..." : "로그인"}
-        </GlassButton>
+        </Button>
         <p className="auth-switch">
           아직 계정이 없나요? <Link to="/signup" state={location.state}>회원가입</Link>
         </p>
